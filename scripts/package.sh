@@ -19,7 +19,10 @@ echo "$UAL_DLL_SHA256  build/deps/ual/dinput8.dll" | sha256sum -c -
 
 stage="build/stage/Mafia3SteamInputFix"; rm -rf build/stage; mkdir -p "$stage/licenses" dist
 cp build/mingw/Mafia3SteamInputFix.asi config/Mafia3SteamInputFix.ini config/global.ini "$stage/"
-cp build/deps/ual/dinput8.dll "$stage/winmm.dll"   # the loader works under any of its supported names
+# The loader works under any of its supported names. d3d9.dll is used because Proton already
+# runs every DXVK game with d3d9 set to "native", so the copy in the game folder is loaded
+# without a launch option; on Windows the game folder is searched first anyway.
+cp build/deps/ual/dinput8.dll "$stage/d3d9.dll"
 cp docs/INSTALL_PL.txt "$stage/CZYTAJ.txt"
 cp LICENSE "$stage/licenses/Mafia3SteamInputFix-LICENSE.txt"
 cp third_party/minhook/LICENSE.txt "$stage/licenses/MinHook-LICENSE.txt"

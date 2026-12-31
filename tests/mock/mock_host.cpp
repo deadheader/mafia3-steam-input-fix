@@ -1,10 +1,10 @@
 // Mock game: behaves like a SteamController003 title. Built as mafia3definitiveedition.exe.
-//   mafia3definitiveedition.exe <direct|loader> <same|hide>
-//     direct -> loads the .asi itself; loader -> expects a winmm.dll ASI loader to do it
+//   mafia3definitiveedition.exe <direct|loader|d3d9> <same|hide>
+//     direct -> loads the .asi itself; loader / d3d9 -> expects an ASI loader to do it
+//     (as winmm.dll, or as d3d9.dll in the game folder in front of the system one)
 //     same      -> every Steam result must stay identical once the plugin is active
-//     hide      -> the controller stays visible during the "intro" (no glyph requests yet)
-//                  and is reported as 0 after the first glyph request; everything else identical
-//     hidestart -> the controller is reported as 0 already during the intro
+//     hide      -> the controller is reported as 0 from the start, both during the "intro"
+//                  (no glyph requests yet) and afterwards; everything else identical
 #include <windows.h>
 #include <mmsystem.h>
 
@@ -20,6 +20,8 @@ struct Snapshot {
     int nA, nB, nC, nAn, nA2;
     int32_t oA[8], oB[8], oC[8], oAn[8], oA2[8];
 };
+
+extern "C" __declspec(dllimport) DWORD WINAPI D3DPERF_GetStatus(void);
 
 static void Take(IMockController003* c, Snapshot* s, bool withGlyphRequests = true) {
     memset(s, 0, sizeof(*s));
@@ -46,15 +48,20 @@ static void Take(IMockController003* c, Snapshot* s, bool withGlyphRequests = tr
 
 int main(int argc, char** argv) {
     const bool direct = argc > 1 && !strcmp(argv[1], "direct");
-    const bool hideStart = argc > 2 && !strcmp(argv[2], "hidestart");
-    const bool expectHide = hideStart || (argc > 2 && !strcmp(argv[2], "hide"));
+    const bool expectHide = argc > 2 && !strcmp(argv[2], "hide");
     // An MSVC-built game makes calls like these in its CRT startup; the ASI loader
     // waits for the first one before it loads plugins.
     FILETIME ft;
     GetSystemTimeAsFileTime(&ft);
     (void)GetCommandLineW();
-    printf("host: mode=%s expect=%s timeGetTime=%lu\n", direct ? "direct" : "loader",
+    printf("host: mode=%s expect=%s timeGetTime=%lu\n", argc > 1 ? argv[1] : "loader",
            argc > 2 ? argv[2] : "same", static_cast<unsigned long>(timeGetTime()));
+    // Like the game, the host imports d3d9.dll statically; the call must reach the
+    // system32 DLL whether or not an ASI loader of that name sits in the game folder.
+    if (D3DPERF_GetStatus() != 0x4D33) {
+        printf("FAIL: d3d9.dll calls do not reach the system32 DLL\n");
+        return 2;
+    }
     if (direct && !LoadLibraryA("Mafia3SteamInputFix.asi")) {
         printf("FAIL: could not load the plugin (error %lu)\n", GetLastError());
         return 2;
@@ -81,7 +88,7 @@ int main(int argc, char** argv) {
 
     // Phase 1, "intro videos" (~2s): the game polls controllers but requests no glyphs.
     int introLate = 0, introBad = 0, otherBad = 0;
-    const int introExpected = hideStart ? 0 : 1;
+    const int introExpected = expectHide ? 0 : 1;
     for (int round = 0; round < 40; ++round) {
         Sleep(50);
         Snapshot now;

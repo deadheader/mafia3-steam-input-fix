@@ -13,9 +13,9 @@
 // GetConnectedControllers with 0, so the game uses its XInput path and its
 // normal gamepad glyphs. Nothing else is changed.
 //
-// v0.3: by default the hiding only starts once the game first asks Steam for
-// a glyph. Hiding from process start made the intro videos unskippable with
-// the pad (tester report), so start-up is left exactly as it was.
+// The hiding is active from process start. Delaying it until the game's first
+// glyph request (tried in 0.3) made the game show keyboard prompts until the
+// first pad input, and it did not help with anything, so it was removed.
 //
 // The hooks sit on the ISteamController "SteamController003" implementation
 // inside Steam's own client module, not in the game executable, so they do not
@@ -93,9 +93,6 @@ std::atomic<int> g_lastConnected{-1};
 std::atomic<int> g_lastReported{-1};
 // True while the game is told that no Steam controller is connected.
 std::atomic<bool> g_hide{false};
-// Set when the game first asks Steam for a glyph (an origin query).
-std::atomic<bool> g_promptSeen{false};
-bool g_hideFromStartup = false;
 std::atomic<unsigned long long> g_hiddenCalls{0};
 
 // Action set names the game asks Steam for (seen in the diagnostic log of the
@@ -173,7 +170,7 @@ int DetourConnected(void* self, ControllerHandle* out) {
     const int n = g_origConnected(self, out);
     g_calls[kCntConnected]++;
     int reported = n;
-    if (n > 0 && g_hide.load() && (g_hideFromStartup || g_promptSeen.load())) {
+    if (n > 0 && g_hide.load()) {
         if (out)
             for (int i = 0; i < n && i < kMaxControllers; ++i) out[i] = 0;
         reported = 0;
@@ -297,7 +294,6 @@ int DetourDigitalOrigins(void* self, ControllerHandle controller, ActionSetHandl
                          ActionHandle action, int32_t* out) {
     const int n = g_origDigitalOrigins(self, controller, set, action, out);
     g_calls[kCntDigitalOrigins]++;
-    if (!g_promptSeen.exchange(true)) M3_INFO("game: first button glyph request (digital)");
     ObserveOrigins(kKindDigital, g_originsFolded, controller, set, action, n, out);
     return n;
 }
@@ -306,7 +302,6 @@ int DetourAnalogOrigins(void* self, ControllerHandle controller, ActionSetHandle
                         ActionHandle action, int32_t* out) {
     const int n = g_origAnalogOrigins(self, controller, set, action, out);
     g_calls[kCntAnalogOrigins]++;
-    if (!g_promptSeen.exchange(true)) M3_INFO("game: first button glyph request (analog)");
     ObserveOrigins(kKindAnalog, false, controller, set, action, n, out);
     return n;
 }
@@ -409,11 +404,9 @@ void LogHost(HMODULE self, const Config& cfg, bool* hostOk) {
     M3_INFO("plugin folder is the game folder: %s",
             DirOf(self) == DirOf(exe) ? "yes" : "no (loaded from a sub-folder)");
     static const char* const kHide[] = {"Auto", "Always", "Never"};
-    g_hideFromStartup = cfg.hideFromStartup;
-    M3_INFO("config: LogLevel=%d DiagnosticOnly=%d HideSteamController=%s HideWhen=%s QueryNewerApi=%d ProbeXInput=%d",
+    M3_INFO("config: LogLevel=%d DiagnosticOnly=%d HideSteamController=%s QueryNewerApi=%d ProbeXInput=%d",
             static_cast<int>(cfg.logLevel), cfg.diagnosticOnly,
-            kHide[static_cast<int>(cfg.hideSteamController)],
-            cfg.hideFromStartup ? "Startup" : "FirstPrompt", cfg.queryNewerApi, cfg.probeXInput);
+            kHide[static_cast<int>(cfg.hideSteamController)], cfg.queryNewerApi, cfg.probeXInput);
 
     *hostOk = exeName == kExpectedExe || cfg.allowAnyHost;
     if (!*hostOk)
@@ -498,9 +491,7 @@ void UpdateFix(const Config& cfg, FnGetHandleByName lookup, void* iface, bool fi
     const bool was = g_hide.exchange(hide);
     if (first || was != hide)
         M3_INFO("fix: %s (%s;%s)",
-                !hide ? "not hiding the Steam controller"
-                      : g_hideFromStartup ? "HIDING the Steam controller from the game"
-                                          : "will HIDE the Steam controller once the game asks for a button glyph",
+                hide ? "HIDING the Steam controller from the game" : "not hiding the Steam controller",
                 why, detail[0] ? detail : " -");
 }
 

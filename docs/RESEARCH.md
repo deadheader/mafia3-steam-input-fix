@@ -135,7 +135,29 @@ Open for 0.3 (not run in the real game yet): whether the intro can be skipped
 again, and whether the game handles the Steam controller "disappearing" at the
 first prompt cleanly (prompts refresh, no disconnect message).
 
+## 0.3 result, and 0.4
+
+Tester on 0.3 (Deck and the 2026 Steam Controller): prompts work on both. The
+intro still cannot be skipped - and it cannot be skipped without the mod
+either (checked by the tester with the loader disabled), so that was never
+caused by the plugin. With 0.3 the game showed the keyboard prompt (Esc) at
+start until the first pad input; with 0.2 it showed the pad prompt at once.
+0.4 therefore removes the delayed hiding again.
+
+Loading without a launch option: Proton's launcher script (`proton`, branch
+`proton_11.0`, the lines that install DXVK) sets `d3d11`, `d3d10core`, `d3d9`
+and usually `dxgi` to `n` for every game that runs on DXVK, while `winmm` is
+overridden only for one unrelated app id. The game imports `d3d9.dll`
+statically (2 functions, per the probe) and has no file of that name in its
+folder. So 0.4 ships the same pinned loader binary as `d3d9.dll`; it forwards
+to the `d3d9.dll` in system32. Mock test under Wine 9.0 with `d3d9=n` and a
+native stand-in d3d9 in system32: loader and plugin load, calls are forwarded.
+Not yet run on the Deck. The reference mod ships `winmm.dll` and its readme
+mentions neither Linux nor launch options.
+
 ## Not verified
+
+- 0.4 in the real game (loader as `d3d9.dll` under Proton).
 
 - The individual prompt types (driving, combat, cover, tutorials,
   map, menus), input and rumble, restart, sleep/resume.

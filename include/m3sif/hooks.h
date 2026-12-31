@@ -3,7 +3,7 @@
 
 #include "m3sif/config.h"
 
-#define M3SIF_VERSION "0.3"
+#define M3SIF_VERSION "0.4"
 
 namespace m3 {
 

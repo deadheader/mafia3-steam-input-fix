@@ -1,5 +1,9 @@
-Mafia III: Definitive Edition - Steam Input Glyph Fix 0.3
-Zmiana wzgledem 0.2: filmy na starcie gry znow powinno dac sie pominac.
+Mafia III: Definitive Edition - Steam Input Glyph Fix 0.4
+Zmiany wzgledem 0.3:
+- kontroler Steam jest znow ukrywany od startu gry (jak w 0.2), wiec od razu
+  widac ikony pada zamiast klawisza Esc,
+- loader nazywa sie teraz d3d9.dll zamiast winmm.dll - na Steam Decku / Protonie
+  nie trzeba juz nic wpisywac w opcjach uruchamiania.
 
 CO ROBI
 Gra widzi "kontroler Steam" i przelacza podpowiedzi przyciskow w tryb, w ktorym
@@ -7,48 +11,42 @@ pyta Steama o kazda ikone. Na Decku Steam nie zna akcji gry (odpowiada zerem),
 wiec gra rysuje puste prostokaty - mimo ze samo sterowanie dziala przez
 emulacje pada. Plugin w tej jednej sytuacji odpowiada grze "nie ma kontrolera
 Steam", zeby uzyla zwyklych ikon pada (ABXY). Steam Input zostaje wlaczony,
-ukladu sterowania plugin nie zmienia.
-Od 0.3 dzieje sie to dopiero, gdy gra pierwszy raz poprosi o ikone
-przycisku - sam start gry (filmy, pomijanie ich) zostaje taki jak bez moda.
+ukladu sterowania plugin nie zmienia. Zaden plik gry nie jest zmieniany -
+paczka tylko doklada cztery pliki.
 
-INSTALACJA (Steam Deck, tryb pulpitu)
+INSTALACJA
 1. Skopiuj do folderu gry, obok mafia3definitiveedition.exe:
-     winmm.dll
+     d3d9.dll
      global.ini
      Mafia3SteamInputFix.asi
      Mafia3SteamInputFix.ini
-   Jesli masz starsza wersje - nadpisz te cztery pliki.
    Folder gry: Steam -> Mafia III -> Zarzadzaj -> Przegladaj pliki lokalne.
-2. Opcje uruchamiania gry musza zawierac przed %command%:
-     WINEDLLOVERRIDES="winmm=n,b"
-   np.  WINEDLLOVERRIDES="winmm=n,b" %command%
-   albo z MAKO:
-        WINEDLLOVERRIDES="winmm=n,b" /home/deck/.local/bin/mako-run %command%
+   Gra nie ma wlasnego pliku d3d9.dll w tym folderze. Gdyby taki plik juz tam
+   byl (inny mod), nie nadpisuj go bez sprawdzenia.
+2. Aktualizacja ze starszej wersji (0.1 - 0.3):
+   - usun z folderu gry winmm.dll, Mafia3SteamInputFix.log i WINMM.log,
+   - z opcji uruchamiania gry usun fragment  WINEDLLOVERRIDES="winmm=n,b"
+     (reszte, np. polecenie MAKO, zostaw).
+3. Uruchom gre normalnie.
 
-TEST (tryb gry, 3-5 minut)
-1. Uruchom gre, wczytaj zapis.
-2. Sprawdz: czy sterowanie dziala (chodzenie, kamera, jazda autem),
-   czy przy drzwiach / aucie / przedmiotach widac ikony przyciskow,
-   czy ikony w menu i na mapie sa w porzadku.
-3. Ta wersja domyslnie nie zapisuje zadnych logow. Stare pliki
-   Mafia3SteamInputFix.log i WINMM.log z folderu gry mozna usunac.
+TEST (tryb gry)
+Czy ikony przyciskow sa widoczne tak jak w 0.2 / 0.3 i czy sterowanie dziala.
 
-GDYBY COS PRZESTALO DZIALAC (np. po aktualizacji gry)
-Wlacz logi: w Mafia3SteamInputFix.ini ustaw Logging=1, a w global.ini
-DebugLog=1. Uruchom gre, odtworz problem i zachowaj oba pliki .log.
+GDYBY IKONY ZNOW BYLY PUSTE (loader sie nie zaladowal)
+Zmien nazwe d3d9.dll na winmm.dll i dopisz w opcjach uruchamiania przed
+%command%:   WINEDLLOVERRIDES="winmm=n,b"
+To sposob z wersji 0.2 / 0.3.
 
-GDYBY IKONY ZNIKNELY ALBO GRA ZGLASZALA ODLACZENIE KONTROLERA
-W pliku Mafia3SteamInputFix.ini ustaw HideWhen=Startup - to zachowanie
-wersji 0.2 (ikony dzialaja, ale filmow na starcie nie da sie pominac).
+GDYBY GRA SIE NIE URUCHAMIALA
+Usun d3d9.dll z folderu gry - wtedy nic z tej paczki sie nie laduje.
 
-GDYBY BYLO GORZEJ NIZ PRZED INSTALACJA
-W pliku Mafia3SteamInputFix.ini ustaw HideSteamController=Never
-(naprawka wylaczona, zostaje samo logowanie) albo usun opcje uruchamiania
-(wtedy nic z tej paczki sie nie laduje).
+DIAGNOSTYKA
+Paczka domyslnie nie zapisuje logow. Zeby je wlaczyc: w Mafia3SteamInputFix.ini
+ustaw Logging=1, a w global.ini DebugLog=1.
+Wylaczenie samej naprawki: HideSteamController=Never.
 
 ODINSTALOWANIE
-Usun 4 pliki z punktu 1 oraz Mafia3SteamInputFix.log i WINMM.log,
-przywroc poprzednie opcje uruchamiania. Zapisow gry to nie dotyka.
+Usun 4 pliki z punktu 1. Zapisow gry to nie dotyka.
 
-Skladniki: Ultimate ASI Loader 10.1.4 (winmm.dll, MIT), MinHook 1.3.4 (BSD-2).
+Skladniki: Ultimate ASI Loader 10.1.4 (tu jako d3d9.dll, MIT), MinHook 1.3.4 (BSD-2).
 Licencje w folderze licenses.
