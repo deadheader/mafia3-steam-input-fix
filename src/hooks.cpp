@@ -10,8 +10,12 @@
 // Steam Deck with a gamepad-style layout) the look-ups return nothing and the
 // prompts are drawn empty, although input itself arrives through XInput
 // emulation. In exactly that situation the plugin answers the game's
-// GetConnectedControllers with 0, so the game stays on its XInput path and
-// uses its normal gamepad glyphs. Nothing else is changed.
+// GetConnectedControllers with 0, so the game uses its XInput path and its
+// normal gamepad glyphs. Nothing else is changed.
+//
+// v0.3: by default the hiding only starts once the game first asks Steam for
+// a glyph. Hiding from process start made the intro videos unskippable with
+// the pad (tester report), so start-up is left exactly as it was.
 //
 // The hooks sit on the ISteamController "SteamController003" implementation
 // inside Steam's own client module, not in the game executable, so they do not
@@ -89,6 +93,9 @@ std::atomic<int> g_lastConnected{-1};
 std::atomic<int> g_lastReported{-1};
 // True while the game is told that no Steam controller is connected.
 std::atomic<bool> g_hide{false};
+// Set when the game first asks Steam for a glyph (an origin query).
+std::atomic<bool> g_promptSeen{false};
+bool g_hideFromStartup = false;
 std::atomic<unsigned long long> g_hiddenCalls{0};
 
 // Action set names the game asks Steam for (seen in the diagnostic log of the
@@ -166,7 +173,7 @@ int DetourConnected(void* self, ControllerHandle* out) {
     const int n = g_origConnected(self, out);
     g_calls[kCntConnected]++;
     int reported = n;
-    if (n > 0 && g_hide.load()) {
+    if (n > 0 && g_hide.load() && (g_hideFromStartup || g_promptSeen.load())) {
         if (out)
             for (int i = 0; i < n && i < kMaxControllers; ++i) out[i] = 0;
         reported = 0;
@@ -180,6 +187,7 @@ int DetourConnected(void* self, ControllerHandle* out) {
 }
 
 void RememberHandle(int kind, bool folded, const char* name, uint64_t handle) {
+    if (!LogEnabled(LogLevel::Info)) return;  // names are only kept for the log
     const std::string clean = CleanName(name);
     bool changed = false;
     {
@@ -226,6 +234,7 @@ uint64_t DetourAnalogHandle(void* self, const char* name) {
 void DetourActivate(void* self, ControllerHandle controller, ActionSetHandle set) {
     g_origActivate(self, controller, set);
     g_calls[kCntActivate]++;
+    if (!LogEnabled(LogLevel::Info)) return;
     int idx;
     std::string name;
     {
@@ -244,6 +253,7 @@ void DetourActivate(void* self, ControllerHandle controller, ActionSetHandle set
 
 void ObserveOrigins(int kind, bool folded, ControllerHandle controller, ActionSetHandle set,
                     ActionHandle action, int n, const int32_t* out) {
+    if (!LogEnabled(LogLevel::Info)) return;  // observations are only kept for the log
     OriginVal val{};
     val.count = n;
     const int readable = (out && n > 0) ? (n < kMaxOrigins ? n : kMaxOrigins) : 0;
@@ -287,6 +297,7 @@ int DetourDigitalOrigins(void* self, ControllerHandle controller, ActionSetHandl
                          ActionHandle action, int32_t* out) {
     const int n = g_origDigitalOrigins(self, controller, set, action, out);
     g_calls[kCntDigitalOrigins]++;
+    if (!g_promptSeen.exchange(true)) M3_INFO("game: first button glyph request (digital)");
     ObserveOrigins(kKindDigital, g_originsFolded, controller, set, action, n, out);
     return n;
 }
@@ -295,6 +306,7 @@ int DetourAnalogOrigins(void* self, ControllerHandle controller, ActionSetHandle
                         ActionHandle action, int32_t* out) {
     const int n = g_origAnalogOrigins(self, controller, set, action, out);
     g_calls[kCntAnalogOrigins]++;
+    if (!g_promptSeen.exchange(true)) M3_INFO("game: first button glyph request (analog)");
     ObserveOrigins(kKindAnalog, false, controller, set, action, n, out);
     return n;
 }
@@ -397,9 +409,11 @@ void LogHost(HMODULE self, const Config& cfg, bool* hostOk) {
     M3_INFO("plugin folder is the game folder: %s",
             DirOf(self) == DirOf(exe) ? "yes" : "no (loaded from a sub-folder)");
     static const char* const kHide[] = {"Auto", "Always", "Never"};
-    M3_INFO("config: LogLevel=%d DiagnosticOnly=%d HideSteamController=%s QueryNewerApi=%d ProbeXInput=%d",
+    g_hideFromStartup = cfg.hideFromStartup;
+    M3_INFO("config: LogLevel=%d DiagnosticOnly=%d HideSteamController=%s HideWhen=%s QueryNewerApi=%d ProbeXInput=%d",
             static_cast<int>(cfg.logLevel), cfg.diagnosticOnly,
-            kHide[static_cast<int>(cfg.hideSteamController)], cfg.queryNewerApi, cfg.probeXInput);
+            kHide[static_cast<int>(cfg.hideSteamController)],
+            cfg.hideFromStartup ? "Startup" : "FirstPrompt", cfg.queryNewerApi, cfg.probeXInput);
 
     *hostOk = exeName == kExpectedExe || cfg.allowAnyHost;
     if (!*hostOk)
@@ -484,7 +498,9 @@ void UpdateFix(const Config& cfg, FnGetHandleByName lookup, void* iface, bool fi
     const bool was = g_hide.exchange(hide);
     if (first || was != hide)
         M3_INFO("fix: %s (%s;%s)",
-                hide ? "HIDING the Steam controller from the game" : "not hiding the Steam controller",
+                !hide ? "not hiding the Steam controller"
+                      : g_hideFromStartup ? "HIDING the Steam controller from the game"
+                                          : "will HIDE the Steam controller once the game asks for a button glyph",
                 why, detail[0] ? detail : " -");
 }
 
@@ -574,7 +590,7 @@ void RunDiagnostics(HMODULE self, const Config& cfg) {
     FnFlatGetInputType flatInputType = nullptr;
     FnFlatGetStringForOrigin flatString = nullptr;
     FnFlatTranslateOrigin flatTranslate = nullptr;
-    if (cfg.queryNewerApi) {
+    if (cfg.queryNewerApi && LogEnabled(LogLevel::Info)) {  // only ever used for log lines
         if (auto accessor = Export<FnControllerAccessor>(steamApi, "SteamAPI_SteamController_v007")) {
             c7 = accessor();
             flatInputType = Export<FnFlatGetInputType>(steamApi, "SteamAPI_ISteamController_GetInputTypeForHandle");
@@ -662,8 +678,9 @@ void RunDiagnostics(HMODULE self, const Config& cfg) {
         }
         for (int32_t o : pending) DescribeOrigin(o, c7, flatString, flatTranslate);
 
+        if (tick % 2 == 0) UpdateFix(cfg, g_origSetHandle, iface, false);
+        if (!LogEnabled(LogLevel::Info)) continue;  // the rest of the loop is reporting only
         if (tick % 2 == 0) {
-            UpdateFix(cfg, g_origSetHandle, iface, false);
             ControllerHandle hs[kMaxControllers] = {};
             int n = g_origConnected(iface, hs);
             if (n < 0) n = 0;

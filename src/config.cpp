@@ -23,6 +23,7 @@ LogLevel ReadLevel(const wchar_t* ini) {
 Config LoadConfig(const wchar_t* ini) {
     Config c;
     c.enabled = ReadBool(ini, L"General", L"Enabled", c.enabled);
+    c.logging = ReadBool(ini, L"General", L"Logging", c.logging);
     c.logLevel = ReadLevel(ini);
     c.diagnosticOnly = ReadBool(ini, L"General", L"DiagnosticOnly", c.diagnosticOnly);
     {
@@ -30,6 +31,11 @@ Config LoadConfig(const wchar_t* ini) {
         GetPrivateProfileStringW(L"Fix", L"HideSteamController", L"Auto", buf, 16, ini);
         if (!lstrcmpiW(buf, L"Always")) c.hideSteamController = Config::Hide::Always;
         else if (!lstrcmpiW(buf, L"Never")) c.hideSteamController = Config::Hide::Never;
+    }
+    {
+        wchar_t buf[16] = {};
+        GetPrivateProfileStringW(L"Fix", L"HideWhen", L"FirstPrompt", buf, 16, ini);
+        c.hideFromStartup = !lstrcmpiW(buf, L"Startup");
     }
     c.queryNewerApi = ReadBool(ini, L"Diagnostics", L"QueryNewerApi", c.queryNewerApi);
     c.probeXInput = ReadBool(ini, L"Diagnostics", L"ProbeXInput", c.probeXInput);

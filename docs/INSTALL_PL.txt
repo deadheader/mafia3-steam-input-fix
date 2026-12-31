@@ -1,5 +1,5 @@
-Mafia III: Definitive Edition - Steam Input Glyph Fix 0.2.0
-PIERWSZA WERSJA Z NAPRAWKA - jeszcze niepotwierdzona w grze.
+Mafia III: Definitive Edition - Steam Input Glyph Fix 0.3
+Zmiana wzgledem 0.2: filmy na starcie gry znow powinno dac sie pominac.
 
 CO ROBI
 Gra widzi "kontroler Steam" i przelacza podpowiedzi przyciskow w tryb, w ktorym
@@ -8,6 +8,8 @@ wiec gra rysuje puste prostokaty - mimo ze samo sterowanie dziala przez
 emulacje pada. Plugin w tej jednej sytuacji odpowiada grze "nie ma kontrolera
 Steam", zeby uzyla zwyklych ikon pada (ABXY). Steam Input zostaje wlaczony,
 ukladu sterowania plugin nie zmienia.
+Od 0.3 dzieje sie to dopiero, gdy gra pierwszy raz poprosi o ikone
+przycisku - sam start gry (filmy, pomijanie ich) zostaje taki jak bez moda.
 
 INSTALACJA (Steam Deck, tryb pulpitu)
 1. Skopiuj do folderu gry, obok mafia3definitiveedition.exe:
@@ -15,7 +17,7 @@ INSTALACJA (Steam Deck, tryb pulpitu)
      global.ini
      Mafia3SteamInputFix.asi
      Mafia3SteamInputFix.ini
-   Jesli masz wersje 0.1.0 - nadpisz te cztery pliki.
+   Jesli masz starsza wersje - nadpisz te cztery pliki.
    Folder gry: Steam -> Mafia III -> Zarzadzaj -> Przegladaj pliki lokalne.
 2. Opcje uruchamiania gry musza zawierac przed %command%:
      WINEDLLOVERRIDES="winmm=n,b"
@@ -28,8 +30,16 @@ TEST (tryb gry, 3-5 minut)
 2. Sprawdz: czy sterowanie dziala (chodzenie, kamera, jazda autem),
    czy przy drzwiach / aucie / przedmiotach widac ikony przyciskow,
    czy ikony w menu i na mapie sa w porzadku.
-3. Wyjdz z gry i wyslij Mafia3SteamInputFix.log z folderu gry
-   oraz krotki opis tego, co bylo widac.
+3. Ta wersja domyslnie nie zapisuje zadnych logow. Stare pliki
+   Mafia3SteamInputFix.log i WINMM.log z folderu gry mozna usunac.
+
+GDYBY COS PRZESTALO DZIALAC (np. po aktualizacji gry)
+Wlacz logi: w Mafia3SteamInputFix.ini ustaw Logging=1, a w global.ini
+DebugLog=1. Uruchom gre, odtworz problem i zachowaj oba pliki .log.
+
+GDYBY IKONY ZNIKNELY ALBO GRA ZGLASZALA ODLACZENIE KONTROLERA
+W pliku Mafia3SteamInputFix.ini ustaw HideWhen=Startup - to zachowanie
+wersji 0.2 (ikony dzialaja, ale filmow na starcie nie da sie pominac).
 
 GDYBY BYLO GORZEJ NIZ PRZED INSTALACJA
 W pliku Mafia3SteamInputFix.ini ustaw HideSteamController=Never

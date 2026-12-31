@@ -119,9 +119,25 @@ polls in two minutes; the game made no `ActivateActionSet` or origin calls any
 more, i.e. it left the Steam-controller prompt path. This supports the
 remaining assumption (the game falls back to its gamepad prompts).
 
+## Follow-up reports and 0.3
+
+Tester, same day: in Gaming Mode everything works with 0.2, with one
+regression - the intro videos can no longer be skipped with the pad, which was
+possible without the mod. No log was taken for this; the cause inside the game
+is not known. Since the only difference at that point is that the game is told
+no Steam controller is connected, 0.3 starts hiding the controller only when
+the game makes its first glyph (origin) request - in the 0.1.0 log that first
+request came about 43 s after start, well after the handles were fetched at
+10 s. `HideWhen=Startup` restores the 0.2 behaviour. 0.3 also ships with
+logging off (`Logging=0`, loader `DebugLog=0`).
+
+Open for 0.3 (not run in the real game yet): whether the intro can be skipped
+again, and whether the game handles the Steam controller "disappearing" at the
+first prompt cleanly (prompts refresh, no disconnect message).
+
 ## Not verified
 
-- Gaming Mode, the individual prompt types (driving, combat, cover, tutorials,
+- The individual prompt types (driving, combat, cover, tutorials,
   map, menus), input and rumble, restart, sleep/resume.
 - Why Steam returns handle 0 (which layout is active, whether the game's
   action manifest is still registered) was not investigated.

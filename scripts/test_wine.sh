@@ -4,10 +4,13 @@
 #
 #   scenario  loading  Steam knows the actions  ini               expectation
 #   native    direct   yes                      default           nothing changes
-#   deck      direct   no (all handles 0)       default           controller hidden
-#   deckldr   loader   no                       default           controller hidden
+#   deck      direct   no (all handles 0)       default           visible in intro, hidden after 1st glyph request
+#   deckldr   loader   no                       default           same, through the ASI loader
+#   deckstart direct   no                       HideWhen=Startup  hidden from the start
 #   deckdiag  direct   no                       DiagnosticOnly=1  nothing changes
 #   decknever direct   no                       Hide=Never        nothing changes
+#   silent    loader   no                       as shipped        hidden as in "deck", no log files written
+# All scenarios except "silent" switch Logging on so the log can be checked.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 WINE="${WINE:-$(command -v wine64 || echo /usr/lib/wine/wine64)}"
@@ -24,10 +27,14 @@ run() {  # name mode native expect ini-edit
   rm -rf "$dir"; mkdir -p "$dir"
   cp build/mingw/Mafia3SteamInputFix.asi build/mingw/tests/mock/*.dll \
      build/mingw/tests/mock/mafia3definitiveedition.exe config/Mafia3SteamInputFix.ini "$dir/"
-  [ -n "$edit" ] && sed -i "$edit" "$dir/Mafia3SteamInputFix.ini"
+  if [ "$edit" != shipped ]; then
+    sed -i 's/^Logging=0/Logging=1/' "$dir/Mafia3SteamInputFix.ini"
+    [ -n "$edit" ] && sed -i "$edit" "$dir/Mafia3SteamInputFix.ini"
+  fi
   local overrides=""
   if [ "$mode" = loader ]; then
     cp build/deps/ual/dinput8.dll "$dir/winmm.dll"; cp config/global.ini "$dir/"; overrides="winmm=n,b"
+    [ "$edit" = shipped ] || sed -i 's/^DebugLog=0/DebugLog=1/' "$dir/global.ini"
   fi
   local out
   out=$(cd "$dir" && MOCK_NATIVE=$native WINEDLLOVERRIDES="$overrides" timeout 120 "$WINE" \
@@ -35,7 +42,7 @@ run() {  # name mode native expect ini-edit
   if grep -q '^PASS' <<<"$out"; then ok "$name" "mock game: $(grep '^host: before' <<<"$out")"
   else bad "$name" "mock game: $out"; fi
   LOG="$dir/Mafia3SteamInputFix.log"
-  has "$LOG" 'hooks installed on steamclient64.dll' "$name" 'hooks installed'
+  [ "$edit" = shipped ] || has "$LOG" 'hooks installed on steamclient64.dll' "$name" 'hooks installed'
 }
 
 run native direct 1 same ''
@@ -45,12 +52,18 @@ has   "$LOG" 'origin 327: known to a SteamController003 game: NO' native 'unknow
 hasnt "$LOG" 'game is told 0' native 'controller never hidden'
 
 run deck direct 0 hide ''
-has "$LOG" 'fix: HIDING the Steam controller from the game (Steam knows none' deck 'fix turns on when every action set handle is 0'
-has "$LOG" 'Steam says 1, game is told 0' deck 'game is told 0 controllers'
+has "$LOG" 'fix: will HIDE the Steam controller once the game asks for a button glyph (Steam knows none' deck 'fix arms when every action set handle is 0'
+has "$LOG" 'Steam says 1, game is told 1' deck 'controller visible during the intro'
+has "$LOG" 'game: first button glyph request' deck 'first glyph request noticed'
+has "$LOG" 'Steam says 1, game is told 0' deck 'game is told 0 controllers afterwards'
 has "$LOG" 'steam input: 1 controller(s); ctrl#0 type=14 SteamDeckController' deck 'plugin itself still sees the real controller'
 
 run deckldr loader 0 hide ''
 has "$LOG" 'Steam says 1, game is told 0' deckldr 'game is told 0 controllers (via ASI loader)'
+
+run deckstart direct 0 hidestart 's/^HideWhen=FirstPrompt/HideWhen=Startup/'
+has   "$LOG" 'fix: HIDING the Steam controller from the game (Steam knows none' deckstart 'HideWhen=Startup hides immediately'
+hasnt "$LOG" 'game is told 1' deckstart 'controller never visible to the game'
 
 run deckdiag direct 0 same 's/^DiagnosticOnly=0/DiagnosticOnly=1/'
 has   "$LOG" 'fix: not hiding the Steam controller (DiagnosticOnly=1' deckdiag 'DiagnosticOnly=1 disables the fix'
@@ -59,5 +72,9 @@ hasnt "$LOG" 'game is told 0' deckdiag 'controller never hidden'
 run decknever direct 0 same 's/^HideSteamController=Auto/HideSteamController=Never/'
 has   "$LOG" 'fix: not hiding the Steam controller (HideSteamController=Never' decknever 'HideSteamController=Never disables the fix'
 hasnt "$LOG" 'game is told 0' decknever 'controller never hidden'
+
+run silent loader 0 hide shipped
+if ls build/wine-test/silent/*.log >/dev/null 2>&1; then bad silent "log files written: $(ls build/wine-test/silent/*.log)"
+else ok silent 'no log files with the shipped settings'; fi
 
 exit $fail

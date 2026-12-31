@@ -3,7 +3,7 @@
 Status values: PASS / FAIL / NOT TESTED. A row is only marked from a result the
 tester reported for that exact setup.
 
-| Environment | Pad | Layout | Without mod | With 0.1.0-diag | With fix 0.2.0 |
+| Environment | Pad | Layout | Without mod | With 0.1.0-diag | With fix |
 |---|---|---|---|---|---|
 | SteamOS 3.9.10 Gaming Mode, Proton 11.0-100, via MAKO | Deck OLED built-in | not stated by tester | NOT TESTED | plugin loaded and logged (from log); in-game behaviour not reported | see note 1 |
 | SteamOS Gaming Mode | Deck OLED built-in | Gamepad with Joystick Trackpad | NOT TESTED | NOT TESTED | NOT TESTED |
@@ -20,3 +20,6 @@ Xbox-style A/B/X/Y prompts are visible where boxes were empty before. Log: fix a
 told 0 controllers in all 2338 polls over two minutes and stopped calling ActivateActionSet and the origin
 queries. Not yet reported: Gaming Mode, which prompts were checked, input/rumble, menus and map, restart,
 sleep/resume. Not marked PASS until those are reported.
+
+Note 2 (tester report, 2026-12-31, 0.2, Gaming Mode): "everything works", except that the intro videos cannot be
+skipped any more. 0.3 changes when the hiding starts to address this; 0.3 itself: NOT TESTED in the game.

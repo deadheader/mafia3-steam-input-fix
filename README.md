@@ -4,7 +4,7 @@ Goal: show correct button icons in Mafia III: Definitive Edition (Steam app
 360430) on Steam Deck and newer Steam Input controllers, where the game draws
 empty boxes instead.
 
-**Status: 0.2.0 - first build with a fix, not yet confirmed in the game.**
+**Status: 0.3 - fix reported working on a Steam Deck (0.2); 0.3 adjusts start-up so the intro can be skipped and is not yet confirmed.**
 A diagnostic run on a Steam Deck showed that Steam reports a connected
 controller but knows none of the game's native Steam actions, so every glyph
 look-up comes back empty. In that situation the plugin tells the game that no

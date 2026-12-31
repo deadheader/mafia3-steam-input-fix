@@ -26,7 +26,8 @@ DWORD WINAPI Worker(LPVOID) {
     const std::wstring ini = SiblingPath(g_self, L"Mafia3SteamInputFix.ini");
     const m3::Config cfg = m3::LoadConfig(ini.c_str());
     if (!cfg.enabled) return 0;  // Enabled=0: leave no trace at all
-    if (!m3::LogInit(SiblingPath(g_self, L"Mafia3SteamInputFix.log").c_str(), cfg.logLevel)) return 0;
+    // Without a log file every M3_* call is a no-op; a log that cannot be created must not stop the fix.
+    if (cfg.logging) m3::LogInit(SiblingPath(g_self, L"Mafia3SteamInputFix.log").c_str(), cfg.logLevel);
     m3::RunDiagnostics(g_self, cfg);
     return 0;
 }
