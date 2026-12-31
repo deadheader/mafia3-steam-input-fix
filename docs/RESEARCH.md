@@ -110,10 +110,19 @@ are.
 - In the real game (0.1.0-diag): loader and plugin load, hooks install, calls
   are observed. The tester did not report whether the game behaved normally.
 
+## First run of 0.2.0 in the real game (2026-12-31)
+
+Same Deck and launch options, game started from Desktop Mode. Tester: coloured
+Xbox-style A/B/X/Y prompts are now shown. Log: `fix: HIDING` from the start;
+`GetConnectedControllers` answered "Steam says 1, game is told 0" on all 2338
+polls in two minutes; the game made no `ActivateActionSet` or origin calls any
+more, i.e. it left the Steam-controller prompt path. This supports the
+remaining assumption (the game falls back to its gamepad prompts).
+
 ## Not verified
 
-- **0.2.0 has not been run in the real game.** Whether prompts appear, which
-  glyph set the game picks, and whether input is unaffected are unknown.
+- Gaming Mode, the individual prompt types (driving, combat, cover, tutorials,
+  map, menus), input and rumble, restart, sleep/resume.
 - Why Steam returns handle 0 (which layout is active, whether the game's
   action manifest is still registered) was not investigated.
 - A layout with native actions on a newer controller (the original H1 case),
