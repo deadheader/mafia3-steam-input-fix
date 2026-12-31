@@ -3,14 +3,14 @@
 Status values: PASS / FAIL / NOT TESTED. A row is only marked from a result the
 tester reported for that exact setup.
 
-| Environment | Pad | Layout | Without mod | With 0.1.0-diag (loads, game normal) | With fix |
+| Environment | Pad | Layout | Without mod | With 0.1.0-diag | With fix 0.2.0 |
 |---|---|---|---|---|---|
-| SteamOS 3.9.10 Gaming Mode, Proton 11.0-100 | Deck OLED built-in | Official | NOT TESTED | NOT TESTED | n/a (no fix yet) |
-| SteamOS Gaming Mode | Deck OLED built-in | Gamepad with Joystick Trackpad | NOT TESTED | NOT TESTED | n/a |
-| Windows Steam | Steam Controller 2026 | Official | NOT TESTED | NOT TESTED | n/a |
-| Windows Steam | Steam Controller 2026 | Standard Gamepad | NOT TESTED | NOT TESTED | n/a |
-| Windows Steam | Xbox / XInput pad | Default | NOT TESTED | NOT TESTED | n/a |
-| SteamOS + external pad | Steam Controller 2026 | Gamepad | NOT TESTED | NOT TESTED | n/a |
-| Windows / Deck | Keyboard and mouse | Native | NOT TESTED | NOT TESTED | n/a |
+| SteamOS 3.9.10 Gaming Mode, Proton 11.0-100, via MAKO | Deck OLED built-in | not stated by tester | NOT TESTED | plugin loaded and logged (from log); in-game behaviour not reported | NOT TESTED |
+| SteamOS Gaming Mode | Deck OLED built-in | Gamepad with Joystick Trackpad | NOT TESTED | NOT TESTED | NOT TESTED |
+| Windows Steam | Steam Controller 2026 | Official | NOT TESTED | NOT TESTED | NOT TESTED |
+| Windows Steam | Steam Controller 2026 | Standard Gamepad | NOT TESTED | NOT TESTED | NOT TESTED |
+| Windows Steam | Xbox / XInput pad | Default | NOT TESTED | NOT TESTED | NOT TESTED |
+| SteamOS + external pad | Steam Controller 2026 | Gamepad | NOT TESTED | NOT TESTED | NOT TESTED |
+| Windows / Deck | Keyboard and mouse | Native | NOT TESTED | NOT TESTED | NOT TESTED |
 
-Automated (no game): `scripts/test_wine.sh` - PASS on Wine 9.0 (mock game, direct and loader modes).
+Automated (no game): `scripts/test_wine.sh` - PASS on Wine 9.0 (mock game, five scenarios).

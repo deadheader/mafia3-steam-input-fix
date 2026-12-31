@@ -51,57 +51,89 @@ so the probe's `FileVersion` line for the EXE is not the game version.
 6. `gameinputmodule.pf` (mentioned in a ProtonDB workaround) does not exist in
    this installation; `GameInputModule` is a class name inside the EXE.
 
-## Hypotheses (to be settled by the diagnostic log)
+## Diagnostic run in the real game (0.1.0-diag, 2026-12-31)
 
-- **H1** On a Steam Deck, Steam answers `GetDigitalActionOrigins` /
-  `GetAnalogActionOrigins` with origin values of 39 or more, which the game
-  has no glyph for, so it draws an empty box.
-- **H2** With a "Gamepad" template layout no native action is bound, Steam
-  returns zero origins, and the game still considers a Steam controller
-  connected, so glyphs stay empty while XInput input works.
-- **H3** `TranslateActionOrigin(k_ESteamInputType_SteamController, origin)`
-  returns a usable 1..38 value for Deck origins. If so, the fix is to rewrite
-  the origins the game receives; the glyphs would then be the game's own
-  Steam Controller set (ABXY letters match the Deck).
-- Whether the game holds Xbox-style glyphs reachable from the Steam Controller
-  path is unknown.
+Steam Deck OLED, Gaming Mode, Proton 11.0-100 (Wine 11.0), launched through
+MAKO's `mako-run` wrapper with `WINEDLLOVERRIDES="winmm=n,b"`. The layout in
+use was not stated by the tester. Source: the tester's
+`Mafia3SteamInputFix.log` and `WINMM.log`.
 
-## What the diagnostic build does
+- The Ultimate ASI Loader loaded as `WINMM.dll` and started plugins on the
+  first `GetProcAddress` call coming from the EXE's wrapper section.
+- The plugin loaded, the EXE matched the probed build, and under Proton
+  `SteamController003` is implemented by `lsteamclient.dll`. All seven hooks
+  installed and the game's calls reach them (thousands of calls in two minutes).
+- The game polls `GetConnectedControllers` and `ActivateActionSet` roughly
+  every frame. Steam reported **1** connected controller.
+- The game asks for three action sets - `WalkingControls`, `DrivingControls`,
+  `GUIControls` - and 55 digital actions named after gamepad buttons
+  (`STEAM_WALK_BUTT_A`, `STEAM_DRIVE_LEFT_SHOULDER`, `STEAM_MENU_DPAD_UP`, ...).
+  **Steam returned handle 0 for every one of them.**
+- Every `GetDigitalActionOrigins` / `GetAnalogActionOrigins` call (about 400)
+  used set 0 / action 0 and returned **count = 0**. No origin value was ever
+  returned.
+- XInput slot 0 was connected throughout, i.e. Steam was emulating a gamepad.
 
-`Mafia3SteamInputFix.asi` 0.1.0-diag waits for `SteamAPI_Init`, obtains
-`SteamController003` through `SteamInternal_FindOrCreateUserInterface`,
-checks that all 17 vtable slots point at code in one module whose name
-contains `steamclient`, sanity-calls `GetConnectedControllers`, and then
-places MinHook detours on seven methods (connected controllers, the three
-handle look-ups, `ActivateActionSet`, and the two origin queries). Every
-detour returns the original result unchanged. Each distinct origin is also
-passed to Steam's own `GetStringForActionOrigin` and `TranslateActionOrigin`
-so one play session shows both the problem and what a translation would give.
+## Conclusions
+
+- **H1 (unknown Deck origin values) is not what happens in this setup**: Steam
+  returns no origins at all, so there is nothing to translate and
+  `TranslateActionOrigin` cannot help here.
+- **H2 is supported by the log**: Steam reports a controller, the active layout
+  has none of the game's native actions (all handles 0), origin look-ups are
+  empty, while a gamepad is present through XInput emulation.
+- Still an assumption: that the game falls back to its ordinary gamepad prompts
+  when it is told no Steam controller is connected. This is what 0.2.0 tests.
+
+## What 0.2.0 does
+
+In addition to the logging above, the detour on `GetConnectedControllers`
+returns 0 (and clears the handle array) while `HideSteamController` applies:
+
+- `Auto` (default): only while Steam returns 0 for all three action set names.
+  The check uses Steam's real function, is made before the hooks are enabled
+  and repeated every two seconds, so a layout with working native actions is
+  left untouched.
+- `Always` / `Never`, and `DiagnosticOnly=1`, override this.
+
+No other value is changed; Steam Input, the overlay and the layout stay as they
+are.
 
 ## Verified so far
 
 - Cross-compiled with MinGW-w64 (GCC 13); the `.asi` imports only
   `KERNEL32.dll` and `msvcrt.dll`.
-- `scripts/test_wine.sh` under Wine 9.0 with a mock game and mock Steam DLLs:
-  plugin loads directly and through Ultimate ASI Loader 10.1.4 named
-  `winmm.dll` (with `WINEDLLOVERRIDES="winmm=n,b"`), hooks install, calls are
-  logged with names, and results seen by the mock game are identical with and
-  without the hooks.
-- Without the `WINEDLLOVERRIDES` setting Wine uses its built-in `winmm` and
-  the plugin is not loaded.
+- `scripts/test_wine.sh` under Wine 9.0 with a mock game and mock Steam DLLs,
+  five scenarios: native actions known (nothing changes), all handles 0
+  (controller hidden; directly and through the ASI loader), and the same with
+  `DiagnosticOnly=1` and `HideSteamController=Never` (nothing changes).
+- In the real game (0.1.0-diag): loader and plugin load, hooks install, calls
+  are observed. The tester did not report whether the game behaved normally.
 
 ## Not verified
 
-- Anything in the real game: whether the loader and plugin load next to the
-  wrapped EXE under Proton 11, whether the game's calls reach the hooked
-  functions, and what origins Steam returns. No in-game result exists yet.
-- Native Windows, the 2026 Steam Controller, external pads.
-- MSVC builds (the CMake project allows them but none was made).
+- **0.2.0 has not been run in the real game.** Whether prompts appear, which
+  glyph set the game picks, and whether input is unaffected are unknown.
+- Why Steam returns handle 0 (which layout is active, whether the game's
+  action manifest is still registered) was not investigated.
+- A layout with native actions on a newer controller (the original H1 case),
+  native Windows, the 2026 Steam Controller, external pads, keyboard/mouse.
+- MSVC builds.
+
+## Reference mod (Mafia: Definitive Edition, "Steam Input Fix v1.0")
+
+The tester supplied the archive and stated that its author agreed to it being
+used as a reference. Only its README, ini and the readable strings of the
+binary were looked at; nothing was executed, disassembled or copied. It
+checks the SHA-256 of one specific Mafia: DE executable and hooks functions
+inside that executable (glyph translator / builder, Scaleform frame calls) at
+build-specific addresses, with per-prompt fallbacks. That approach does not
+carry over: Mafia III is a different, wrapped executable, and the cause found
+here lies before any glyph translation.
 
 ## Sources
 
 - Steamworks SDK headers 1.36, 1.37, 1.48a, 1.58 as mirrored in
   `ValveSoftware/Proton` (`lsteamclient/steamworks_sdk_*`, branch `proton_8.0`).
 - MinHook v1.3.4, Ultimate ASI Loader v10.1.4 (official GitHub releases).
-- The Nexus mod for Mafia: Definitive Edition was not downloaded, inspected or
-  used.
+- Tester-supplied logs and archive as described above.

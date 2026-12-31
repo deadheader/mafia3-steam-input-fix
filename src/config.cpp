@@ -25,6 +25,12 @@ Config LoadConfig(const wchar_t* ini) {
     c.enabled = ReadBool(ini, L"General", L"Enabled", c.enabled);
     c.logLevel = ReadLevel(ini);
     c.diagnosticOnly = ReadBool(ini, L"General", L"DiagnosticOnly", c.diagnosticOnly);
+    {
+        wchar_t buf[16] = {};
+        GetPrivateProfileStringW(L"Fix", L"HideSteamController", L"Auto", buf, 16, ini);
+        if (!lstrcmpiW(buf, L"Always")) c.hideSteamController = Config::Hide::Always;
+        else if (!lstrcmpiW(buf, L"Never")) c.hideSteamController = Config::Hide::Never;
+    }
     c.queryNewerApi = ReadBool(ini, L"Diagnostics", L"QueryNewerApi", c.queryNewerApi);
     c.probeXInput = ReadBool(ini, L"Diagnostics", L"ProbeXInput", c.probeXInput);
     c.allowAnyHost = ReadBool(ini, L"Debug", L"AllowAnyHost", c.allowAnyHost);

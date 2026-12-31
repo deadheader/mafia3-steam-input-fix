@@ -4,10 +4,12 @@ Goal: show correct button icons in Mafia III: Definitive Edition (Steam app
 360430) on Steam Deck and newer Steam Input controllers, where the game draws
 empty boxes instead.
 
-**Status: diagnostic build 0.1.0 - nothing is fixed yet.** The plugin only
-records what the game asks Steam about button origins. It has not been run in
-the real game. See `docs/RESEARCH.md` for what is known and `docs/TEST_MATRIX.md`
-for test status.
+**Status: 0.2.0 - first build with a fix, not yet confirmed in the game.**
+A diagnostic run on a Steam Deck showed that Steam reports a connected
+controller but knows none of the game's native Steam actions, so every glyph
+look-up comes back empty. In that situation the plugin tells the game that no
+Steam controller is connected, so it uses its ordinary gamepad prompts. See
+`docs/RESEARCH.md` for the evidence and `docs/TEST_MATRIX.md` for test status.
 
 ## Layout
 

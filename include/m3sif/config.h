@@ -6,8 +6,11 @@ namespace m3 {
 struct Config {
     bool enabled = true;
     LogLevel logLevel = LogLevel::Info;
-    // v0.1 only observes. The key exists so the ini stays compatible with later versions.
-    bool diagnosticOnly = true;
+    // 1 = observe and log only; values returned to the game are never changed.
+    bool diagnosticOnly = false;
+    // [Fix] HideSteamController: when the plugin reports "no Steam controller" to the game.
+    enum class Hide { Auto, Always, Never };
+    Hide hideSteamController = Hide::Auto;
     // [Diagnostics]
     bool queryNewerApi = true;  // ask Steam (SteamController007 flat API) to name/translate origins
     bool probeXInput = true;    // report which XInput slots are connected

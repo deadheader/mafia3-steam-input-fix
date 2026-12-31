@@ -1,6 +1,17 @@
-// Diagnostic hooks: observe what the game asks Steam about controller glyphs
-// (action origins) and what Steam answers. Nothing is modified - every detour
-// calls the original and returns its result untouched.
+// Hooks on Steam's ISteamController "SteamController003" implementation.
+//
+// Observation: what the game asks Steam about controller glyphs (action
+// origins) and what Steam answers.
+//
+// Fix (v0.2): the game switches its button prompts to "Steam Controller" mode
+// whenever Steam reports a connected controller, and then looks every glyph up
+// through its native Steam actions. When the active Steam Input layout does not
+// contain those actions (Steam returns handle 0 for every action set, as on a
+// Steam Deck with a gamepad-style layout) the look-ups return nothing and the
+// prompts are drawn empty, although input itself arrives through XInput
+// emulation. In exactly that situation the plugin answers the game's
+// GetConnectedControllers with 0, so the game stays on its XInput path and
+// uses its normal gamepad glyphs. Nothing else is changed.
 //
 // The hooks sit on the ISteamController "SteamController003" implementation
 // inside Steam's own client module, not in the game executable, so they do not
@@ -75,6 +86,14 @@ bool g_originsFolded = false;
 SRWLOCK g_lock = SRWLOCK_INIT;
 std::atomic<unsigned long long> g_calls[kCntCount];
 std::atomic<int> g_lastConnected{-1};
+std::atomic<int> g_lastReported{-1};
+// True while the game is told that no Steam controller is connected.
+std::atomic<bool> g_hide{false};
+std::atomic<unsigned long long> g_hiddenCalls{0};
+
+// Action set names the game asks Steam for (seen in the diagnostic log of the
+// real game). If Steam knows none of them, the game's native Steam path is dead.
+const char* const kGameActionSets[] = {"WalkingControls", "DrivingControls", "GUIControls"};
 
 struct Guard {
     Guard() { AcquireSRWLockExclusive(&g_lock); }
@@ -146,9 +165,18 @@ std::string CleanName(const char* name) {
 int DetourConnected(void* self, ControllerHandle* out) {
     const int n = g_origConnected(self, out);
     g_calls[kCntConnected]++;
+    int reported = n;
+    if (n > 0 && g_hide.load()) {
+        if (out)
+            for (int i = 0; i < n && i < kMaxControllers; ++i) out[i] = 0;
+        reported = 0;
+        g_hiddenCalls++;
+    }
     const int prev = g_lastConnected.exchange(n);
-    if (prev != n) M3_INFO("game: GetConnectedControllers -> %d (previously %d)", n, prev);
-    return n;
+    const int prevReported = g_lastReported.exchange(reported);
+    if (prev != n || prevReported != reported)
+        M3_INFO("game: GetConnectedControllers -> Steam says %d, game is told %d", n, reported);
+    return reported;
 }
 
 void RememberHandle(int kind, bool folded, const char* name, uint64_t handle) {
@@ -326,8 +354,8 @@ T Export(HMODULE mod, const char* name) {
 void LogHost(HMODULE self, const Config& cfg, bool* hostOk) {
     SYSTEMTIME st{};
     GetLocalTime(&st);
-    M3_INFO("Mafia3SteamInputFix %s (built %s) - DIAGNOSTIC ONLY, no values are modified",
-            M3SIF_VERSION, __DATE__);
+    M3_INFO("Mafia3SteamInputFix %s (built %s)%s", M3SIF_VERSION, __DATE__,
+            cfg.diagnosticOnly ? " - DIAGNOSTIC ONLY, no values are modified" : "");
     M3_INFO("started %04d-%02d-%02d %02d:%02d:%02d", st.wYear, st.wMonth, st.wDay, st.wHour,
             st.wMinute, st.wSecond);
 
@@ -368,8 +396,10 @@ void LogHost(HMODULE self, const Config& cfg, bool* hostOk) {
     }
     M3_INFO("plugin folder is the game folder: %s",
             DirOf(self) == DirOf(exe) ? "yes" : "no (loaded from a sub-folder)");
-    M3_INFO("config: LogLevel=%d DiagnosticOnly=%d QueryNewerApi=%d ProbeXInput=%d",
-            static_cast<int>(cfg.logLevel), cfg.diagnosticOnly, cfg.queryNewerApi, cfg.probeXInput);
+    static const char* const kHide[] = {"Auto", "Always", "Never"};
+    M3_INFO("config: LogLevel=%d DiagnosticOnly=%d HideSteamController=%s QueryNewerApi=%d ProbeXInput=%d",
+            static_cast<int>(cfg.logLevel), cfg.diagnosticOnly,
+            kHide[static_cast<int>(cfg.hideSteamController)], cfg.queryNewerApi, cfg.probeXInput);
 
     *hostOk = exeName == kExpectedExe || cfg.allowAnyHost;
     if (!*hostOk)
@@ -423,6 +453,39 @@ void DescribeOrigin(int32_t origin, void* c7, FnFlatGetStringForOrigin getString
     }
     M3_INFO("origin %d: known to a SteamController003 game: %s | Steam calls it \"%s\"%s", origin,
             known ? "yes" : "NO", name(origin).c_str(), tail);
+}
+
+// Decides whether the game should be told that no Steam controller is connected.
+// `lookup` is Steam's real GetActionSetHandle (never the detour).
+void UpdateFix(const Config& cfg, FnGetHandleByName lookup, void* iface, bool first) {
+    bool hide = false;
+    const char* why = "";
+    char detail[160] = "";
+    if (cfg.diagnosticOnly) {
+        why = "DiagnosticOnly=1";
+    } else if (cfg.hideSteamController == Config::Hide::Never) {
+        why = "HideSteamController=Never";
+    } else if (cfg.hideSteamController == Config::Hide::Always) {
+        hide = true;
+        why = "HideSteamController=Always";
+    } else {
+        bool anyKnown = false;
+        int pos = 0;
+        for (const char* name : kGameActionSets) {
+            const uint64_t h = lookup(iface, name);
+            anyKnown |= h != 0;
+            pos += snprintf(detail + pos, sizeof(detail) - static_cast<size_t>(pos), " %s=%llu", name,
+                            static_cast<unsigned long long>(h));
+        }
+        hide = !anyKnown;
+        why = anyKnown ? "Steam knows the game's action sets, native Steam path left alone"
+                       : "Steam knows none of the game's action sets, native Steam path is unusable";
+    }
+    const bool was = g_hide.exchange(hide);
+    if (first || was != hide)
+        M3_INFO("fix: %s (%s;%s)",
+                hide ? "HIDING the Steam controller from the game" : "not hiding the Steam controller",
+                why, detail[0] ? detail : " -");
 }
 
 }  // namespace
@@ -557,6 +620,9 @@ void RunDiagnostics(HMODULE self, const Config& cfg) {
             M3_WARN("%s and %s share one function; they will be reported together", defs[a].name, defs[b].name);
         }
     }
+    // Decide the fix state once before the game can reach a detour.
+    UpdateFix(cfg, reinterpret_cast<FnGetHandleByName>(vtable[kSlotGetActionSetHandle]), iface, true);
+
     MH_STATUS st = MH_Initialize();
     if (st != MH_OK) {
         M3_ERR("MH_Initialize failed: %s - stopping, nothing was modified", MH_StatusToString(st));
@@ -578,8 +644,8 @@ void RunDiagnostics(HMODULE self, const Config& cfg) {
         MH_Uninitialize();
         return;
     }
-    M3_INFO("observation hooks installed on %s (7 functions). Play normally; "
-            "lines starting with \"game:\" are calls made by the game.", ownerName.c_str());
+    M3_INFO("hooks installed on %s (7 functions). Lines starting with \"game:\" are calls made "
+            "by the game.", ownerName.c_str());
 
     // 5. Report until the process exits.
     using FnXInputCaps = DWORD(WINAPI*)(DWORD, DWORD, void*);
@@ -597,6 +663,7 @@ void RunDiagnostics(HMODULE self, const Config& cfg) {
         for (int32_t o : pending) DescribeOrigin(o, c7, flatString, flatTranslate);
 
         if (tick % 2 == 0) {
+            UpdateFix(cfg, g_origSetHandle, iface, false);
             ControllerHandle hs[kMaxControllers] = {};
             int n = g_origConnected(iface, hs);
             if (n < 0) n = 0;
@@ -659,7 +726,7 @@ void RunDiagnostics(HMODULE self, const Config& cfg) {
                 for (int i = 0; i < kCntCount; ++i)
                     pos += snprintf(buf + pos, sizeof(buf) - static_cast<size_t>(pos), "%s%s=%llu",
                                     i ? " " : "", kCounterName[i], now[i]);
-                M3_INFO("calls so far: %s", buf);
+                M3_INFO("calls so far: %s | controller hidden in %llu call(s)", buf, g_hiddenCalls.load());
                 memcpy(lastCalls, now, sizeof(now));
             } else if (!any && !everCalled && tick == 60) {
                 M3_WARN("the game has made no SteamController003 calls for 60s after hooking - "
