@@ -152,12 +152,11 @@ statically (2 functions, per the probe) and has no file of that name in its
 folder. So 0.4 ships the same pinned loader binary as `d3d9.dll`; it forwards
 to the `d3d9.dll` in system32. Mock test under Wine 9.0 with `d3d9=n` and a
 native stand-in d3d9 in system32: loader and plugin load, calls are forwarded.
-Not yet run on the Deck. The reference mod ships `winmm.dll` and its readme
+Tester, same day: 0.4 works on the Deck with no launch option. The reference mod ships `winmm.dll` and its readme
 mentions neither Linux nor launch options.
 
 ## Not verified
 
-- 0.4 in the real game (loader as `d3d9.dll` under Proton).
 
 - The individual prompt types (driving, combat, cover, tutorials,
   map, menus), input and rumble, restart, sleep/resume.

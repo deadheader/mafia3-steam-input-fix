@@ -27,3 +27,6 @@ skipped any more. 0.3 changes when the hiding starts to address this; 0.3 itself
 Note 3 (tester report, 2026-12-31, 0.3): Deck and Steam Controller (2026) "work normally", prompts visible; Esc
 prompt shown at start until first pad input (regression vs 0.2, removed in 0.4); intro not skippable with or
 without the mod. 0.4 (loader as d3d9.dll, no launch option): NOT TESTED in the game.
+
+Note 4 (tester report, 2026-12-31, 0.4, Steam Deck): works with no launch option (loader as d3d9.dll).
+Longer play test still pending; not marked PASS yet.
