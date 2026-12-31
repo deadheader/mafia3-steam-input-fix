@@ -2,3 +2,5 @@ build/
 dist/
 *.log
 m3_probe_report.txt
+__pycache__/
+*.pyc
