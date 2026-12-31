@@ -1,0 +1,37 @@
+Mafia III: Definitive Edition - Steam Input Glyph Fix
+WERSJA DIAGNOSTYCZNA 0.1.0 - niczego jeszcze nie naprawia.
+Tylko podglada, o co gra pyta Steama w sprawie ikon przyciskow, i zapisuje to do logu.
+
+INSTALACJA (Steam Deck, tryb pulpitu)
+1. Rozpakuj te 4 pliki do folderu gry, obok mafia3definitiveedition.exe:
+     winmm.dll
+     global.ini
+     Mafia3SteamInputFix.asi
+     Mafia3SteamInputFix.ini
+   Folder gry: Steam -> Mafia III -> Zarzadzaj -> Przegladaj pliki lokalne
+   (zwykle ~/.local/share/Steam/steamapps/common/Mafia III).
+   Jesli ktorys z tych plikow juz tam jest - nie nadpisuj, tylko daj znac.
+2. Steam -> Mafia III -> Wlasciwosci -> Ogolne -> Opcje uruchamiania, wpisz:
+     WINEDLLOVERRIDES="winmm=n,b" %command%
+   Jesli cos tam juz bylo, zapisz to sobie, zeby potem przywrocic.
+
+TEST (tryb gry, 3-5 minut)
+1. Uruchom gre normalnie, na oficjalnym ukladzie sterowania.
+2. Wczytaj zapis, podejdz do drzwi lub przedmiotu z podpowiedzia przycisku,
+   wsiadz do auta, przejedz kawalek, wysiadz. Otworz tez menu/mape.
+3. Wyjdz z gry.
+4. W trybie pulpitu wyslij plik Mafia3SteamInputFix.log z folderu gry.
+   Jesli go nie ma, wyslij WINMM.log (log samego loadera; zawiera sciezke
+   do folderu gry).
+   Dopisz jednym zdaniem, co bylo widac: czy gra dzialala normalnie i czy
+   ikony byly puste w grze / w menu.
+
+ODINSTALOWANIE
+Usun 4 pliki z punktu 1 oraz Mafia3SteamInputFix.log i WINMM.log,
+wyczysc (lub przywroc) opcje uruchamiania. Zapisow gry to nie dotyka.
+
+Gdyby gra sie nie uruchamiala: usun opcje uruchamiania - bez niej loader
+nie jest ladowany i gra startuje tak jak przed instalacja.
+
+Skladniki: Ultimate ASI Loader 10.1.4 (winmm.dll, MIT), MinHook 1.3.4 (BSD-2).
+Licencje w folderze licenses.

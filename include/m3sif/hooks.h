@@ -1,0 +1,16 @@
+#pragma once
+#include <windows.h>
+
+#include "m3sif/config.h"
+
+#define M3SIF_VERSION "0.1.0-diag"
+
+namespace m3 {
+
+// Runs on the plugin's own thread (never under the loader lock). Waits for the
+// game to initialise Steam, validates and installs the observation hooks, then
+// keeps reporting until the process exits. Returns early if anything looks
+// unexpected - in that case nothing in the process has been modified.
+void RunDiagnostics(HMODULE self, const Config& cfg);
+
+}  // namespace m3
