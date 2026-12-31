@@ -1,0 +1,49 @@
+Mafia III: Definitive Edition - Steam Input Glyph Fix 0.4
+https://github.com/deadheader/mafia3-steam-input-fix
+
+WHAT IT DOES
+On a Steam Deck (and other Steam Input controllers) the game shows empty boxes
+instead of button icons. The game sees a "Steam controller" and asks Steam for
+every icon, but Steam does not know the game's actions and answers with
+nothing - although the controls themselves work through gamepad emulation.
+In exactly that situation this plugin tells the game "no Steam controller is
+connected", so the game shows its normal gamepad icons (coloured A/B/X/Y).
+Steam Input stays enabled and your controller layout is not changed.
+No game file is modified - the package only adds four files.
+
+INSTALL
+1. Copy these four files into the game folder, next to
+   mafia3definitiveedition.exe:
+     d3d9.dll
+     global.ini
+     Mafia3SteamInputFix.asi
+     Mafia3SteamInputFix.ini
+   Game folder: Steam -> Mafia III -> Manage -> Browse local files.
+   The game has no d3d9.dll of its own in that folder. If one is already
+   there (another mod), do not overwrite it without checking what it is.
+2. Start the game as usual. No launch option is needed, on Steam Deck / Proton
+   either.
+
+IF THE ICONS ARE STILL EMPTY (the loader was not loaded)
+Rename d3d9.dll to winmm.dll and put this in the game's launch options:
+     WINEDLLOVERRIDES="winmm=n,b" %command%
+
+IF THE GAME DOES NOT START
+Delete d3d9.dll from the game folder. Nothing from this package is loaded then.
+
+SETTINGS AND TROUBLESHOOTING
+No log files are written by default. To enable them set Logging=1 in
+Mafia3SteamInputFix.ini and DebugLog=1 in global.ini.
+To switch the fix off without uninstalling: HideSteamController=Never.
+
+UNINSTALL
+Delete the four files from step 1. Save games are not touched.
+
+KNOWN LIMITS
+- The icons are the game's own Xbox-style ones; the game has no Steam Deck
+  style icons.
+- Checked with game build 25957813 on a Steam Deck (Proton 11).
+  Windows has not been tested.
+
+Components: Ultimate ASI Loader 10.1.4 (shipped here as d3d9.dll, MIT),
+MinHook 1.3.4 (BSD 2-Clause). Licences are in the licenses folder.

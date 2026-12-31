@@ -23,7 +23,7 @@ cp build/mingw/Mafia3SteamInputFix.asi config/Mafia3SteamInputFix.ini config/glo
 # runs every DXVK game with d3d9 set to "native", so the copy in the game folder is loaded
 # without a launch option; on Windows the game folder is searched first anyway.
 cp build/deps/ual/dinput8.dll "$stage/d3d9.dll"
-cp docs/INSTALL_PL.txt "$stage/CZYTAJ.txt"
+cp docs/INSTALL.txt "$stage/README.txt"
 cp LICENSE "$stage/licenses/Mafia3SteamInputFix-LICENSE.txt"
 cp third_party/minhook/LICENSE.txt "$stage/licenses/MinHook-LICENSE.txt"
 cp build/deps/ual-license.txt "$stage/licenses/Ultimate-ASI-Loader-LICENSE.txt"
