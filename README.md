@@ -1,5 +1,8 @@
 # Mafia III: Definitive Edition - Steam Input Glyph Fix
 
+**Download:** [Nexus Mods](https://www.nexusmods.com/mafia3definitiveedition/mods/101) ·
+[GitHub releases](https://github.com/deadheader/mafia3-steam-input-fix/releases)
+
 Fixes the missing button icons (empty black or grey boxes) in
 **Mafia III: Definitive Edition** (Steam app 360430) on the Steam Deck and
 other Steam Input controllers.
@@ -9,11 +12,13 @@ other Steam Input controllers.
 - Steam Input stays enabled and your controller layout is not changed.
 
 **Status: 0.4.** Reported working on a Steam Deck (SteamOS 3.9, Proton 11,
-Gaming Mode). Windows has not been tested. Feedback is welcome in the issues.
+Gaming Mode). Windows has not been tested. Feedback is welcome in the issues
+or on the Nexus Mods page.
 
 ## Install
 
-1. Download `Mafia3SteamInputFix-0.4.zip` from the
+1. Download `Mafia3SteamInputFix-0.4.zip` from
+   [Nexus Mods](https://www.nexusmods.com/mafia3definitiveedition/mods/101) or from the
    [releases page](https://github.com/deadheader/mafia3-steam-input-fix/releases).
 2. Copy these four files into the game folder, next to
    `mafia3definitiveedition.exe`
