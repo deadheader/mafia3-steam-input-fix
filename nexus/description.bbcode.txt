@@ -1,0 +1,86 @@
+[size=5][b]Steam Input Glyph Fix[/b][/size]
+
+Fixes the [b]missing button icons[/b] (empty black or grey boxes) in [b]Mafia III: Definitive Edition[/b] on the [b]Steam Deck[/b] and other Steam Input controllers.
+
+After installing, button prompts show the game's normal gamepad icons (A / B / X / Y and so on) instead of empty boxes.
+
+[list]
+[*][b]No launch option needed[/b] - also on Steam Deck / Proton.
+[*][b]No game file is modified[/b] - the mod only adds four files to the game folder.
+[*][b]Steam Input stays enabled[/b] - your controller layout is not changed.
+[*]No changes to saves, settings, gameplay or performance.
+[*]Open source (MIT).
+[/list]
+
+[size=4][b]Installation[/b][/size]
+
+[list=1]
+[*]Download the main file and extract it.
+[*]Open the game folder: Steam -> Mafia III -> Manage -> Browse local files.
+[*]Copy these four files next to [b]mafia3definitiveedition.exe[/b]:
+[list]
+[*]d3d9.dll
+[*]global.ini
+[*]Mafia3SteamInputFix.asi
+[*]Mafia3SteamInputFix.ini
+[/list]
+[*]Start the game as usual.
+[/list]
+
+The game has no d3d9.dll of its own in that folder. If one is already there (another mod), do not overwrite it without checking what it is.
+
+On a Steam Deck the easiest way is Desktop Mode: download the ZIP, extract it and copy the files with the Dolphin file manager. Then go back to Gaming Mode and play.
+
+[size=4][b]Uninstallation[/b][/size]
+
+Delete the four files. Save games are not touched.
+
+[size=4][b]Troubleshooting[/b][/size]
+
+[list]
+[*][b]Icons are still empty:[/b] the loader was not loaded. Rename d3d9.dll to winmm.dll and set this launch option for the game:
+[code]WINEDLLOVERRIDES="winmm=n,b" %command%[/code]
+[*][b]The game does not start:[/b] delete d3d9.dll from the game folder. Nothing from the mod is loaded then.
+[*][b]You want a log for a bug report:[/b] set Logging=1 in Mafia3SteamInputFix.ini and DebugLog=1 in global.ini. No logs are written by default.
+[*][b]You want the fix off without uninstalling:[/b] set HideSteamController=Never in Mafia3SteamInputFix.ini.
+[/list]
+
+[size=4][b]Good to know[/b][/size]
+
+[list]
+[*]The icons are the game's own [b]Xbox-style[/b] ones (coloured A / B / X / Y). The game does not contain Steam Deck style icons, so the mod cannot show those.
+[*]The intro videos cannot be skipped with or without this mod - that is the game's behaviour.
+[/list]
+
+[size=4][b]Compatibility[/b][/size]
+
+[list]
+[*]Tested on a Steam Deck (SteamOS 3.9, Proton 11, Gaming Mode) with game build 25957813.
+[*]Windows has not been tested yet. If you try it, please report the result.
+[*]The mod does not patch the game executable, so a game update should not break it.
+[*]Not compatible with another mod that also ships its own d3d9.dll in the game folder (for example some graphics wrappers) unless that mod can load .asi plugins itself.
+[/list]
+
+[size=4][b]How it works[/b][/size]
+
+The game uses an old Steam controller interface. When Steam reports a connected controller, the game asks Steam which button is bound to each of its own Steam actions and draws that icon. On the Deck, Steam knows none of those actions and answers with nothing, while the controls themselves work through gamepad emulation - so the prompts have nothing to draw.
+
+In exactly that situation this plugin tells the game that no Steam controller is connected, so the game stays on its ordinary gamepad prompts. If Steam does know the game's actions, the plugin changes nothing. It does not replace steam_api64.dll and does not touch the game executable.
+
+The plugin is loaded by Ultimate ASI Loader, shipped here as d3d9.dll. Proton already loads d3d9.dll as a native DLL, which is why no launch option is needed.
+
+[size=4][b]Source code and bug reports[/b][/size]
+
+[url=https://github.com/deadheader/mafia3-steam-input-fix]https://github.com/deadheader/mafia3-steam-input-fix[/url]
+
+When reporting a problem, please say which device and controller you use, whether you play on Windows or Proton (and which Proton version), and attach the two log files if you can.
+
+[size=4][b]Credits[/b][/size]
+
+[list]
+[*][url=https://github.com/ThirteenAG/Ultimate-ASI-Loader]Ultimate ASI Loader[/url] by ThirteenAG (MIT) - included as d3d9.dll.
+[*][url=https://github.com/TsudaKageyu/minhook]MinHook[/url] by Tsuda Kageyu (BSD 2-Clause).
+[*]KidProtege - the idea of fixing Steam Input prompts with an ASI plugin follows their Steam Input Fix for Mafia: Definitive Edition. No code or assets from that mod are used.
+[/list]
+
+Not affiliated with 2K, Hangar 13 or Valve.

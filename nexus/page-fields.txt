@@ -1,0 +1,98 @@
+NEXUS MODS PAGE - FIELDS TO FILL IN
+Game: Mafia III: Definitive Edition (the "Mafia 3" game page on Nexus Mods)
+The long description is in description.bbcode.txt - paste it whole into the
+"Detailed description" box (switch the editor to BBCode / source mode first).
+
+=== MOD DETAILS ===
+
+Name:
+Steam Input Glyph Fix (Steam Deck button icons)
+
+Version:
+0.4
+
+Language:
+English
+
+Category:
+Bug Fixes (if the game page has no such category: User Interface, otherwise Miscellaneous)
+
+Brief overview / summary (max 350 characters; this one is 242):
+Fixes the missing button icons (empty boxes) in Mafia III: Definitive Edition on the Steam Deck and other Steam Input controllers. No launch option, no game files modified, Steam Input stays enabled. Just copy four files into the game folder.
+
+Tags (pick the ones the site offers):
+Bug Fix, English, Steam Deck, Controller support, UI, Utility
+
+=== FILE UPLOAD ===
+
+File to upload:
+Mafia3SteamInputFix-0.4.zip  (the same file as in the GitHub release v0.4,
+SHA-256 7b85354f5e98c8725770820285e317b592cf1302b3d8cea320a311dc7158b30e)
+
+File name:
+Steam Input Glyph Fix
+
+File version:
+0.4
+
+File category:
+Main Files
+
+File description (short):
+Copy d3d9.dll, global.ini, Mafia3SteamInputFix.asi and Mafia3SteamInputFix.ini into the game folder next to mafia3definitiveedition.exe. No launch option needed.
+
+Options:
+- "This file contains an executable / DLL": yes (d3d9.dll and the .asi plugin)
+- Mod manager download (Vortex): off - the files go into the game's root folder, install manually
+
+=== REQUIREMENTS ===
+
+Nexus requirements: none
+Off-site requirements: none (the ASI loader is included)
+DLC requirements: none
+
+=== MEDIA ===
+
+You need at least one image. Suggested:
+1. Header image: an in-game prompt with the button icon visible (after).
+2. Before / after pair of the same prompt: empty box vs. icon.
+3. One driving prompt, one menu or map screen.
+Take them on the Deck with Steam + R1. To get a "before" shot, temporarily
+rename d3d9.dll (e.g. to d3d9.off), start the game, take the screenshot and
+rename it back.
+
+=== PERMISSIONS AND CREDITS ===
+
+Other users' assets:
+"Some assets in this file belong to other authors. You will need to seek
+permission from these authors before you can use their assets."
+(The package contains Ultimate ASI Loader; it is MIT-licensed and may be
+redistributed with its licence, which is in the licenses folder.)
+
+Upload permission: You can upload this file to other sites but you must credit me as the creator of the file
+Modification permission: You are allowed to modify my files and release bug fixes or improve on the features so long as you credit me as the original creator
+Conversion permission: You can convert this file to work on other games as long as you credit me as the creator of the file
+Asset use permission: You are allowed to use the assets in this file without permission as long as you credit me
+Asset use permission in mods/files that are being sold: not allowed
+Asset use permission in mods/files that earn donation points: allowed
+(These match the MIT licence of the source code. Change them if you prefer.)
+
+Author notes:
+Source code is MIT-licensed: https://github.com/deadheader/mafia3-steam-input-fix
+
+File credits:
+Ultimate ASI Loader by ThirteenAG (MIT) - https://github.com/ThirteenAG/Ultimate-ASI-Loader
+MinHook by Tsuda Kageyu (BSD 2-Clause) - https://github.com/TsudaKageyu/minhook
+KidProtege - inspiration: Steam Input Fix for Mafia: Definitive Edition (no code or assets used)
+
+=== CHANGELOG ===
+
+Version 0.4
+- First public release.
+- Shows the game's gamepad icons instead of empty boxes when Steam does not know the game's controller actions.
+- Loader shipped as d3d9.dll: no launch option needed on Steam Deck / Proton, no game file modified.
+- No log files written unless enabled in the ini files.
+
+=== STICKY COMMENT (optional, post it after publishing) ===
+
+If the icons are still empty or something else is off, please tell me: device and controller, Windows or Proton (and the Proton version), and attach Mafia3SteamInputFix.log and d3d9.log (enable them with Logging=1 in Mafia3SteamInputFix.ini and DebugLog=1 in global.ini). Windows has not been tested yet - reports are welcome.
